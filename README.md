@@ -38,7 +38,7 @@ keypad -> keyboardScan.v -> buttons[15:0]
                    chip8_vout -> HDMI/TMDS encoder -> TV
 ~~~
 
-Source files: `Main.v` (module `chip8_core`), `CPU.v`, `RAM.v`, `Graphics.v` (framebuffer), `Key.v`, `Timers.v`, `keyboardScan.v`, `chip8_vout.v`, `top.v`, and the HDMI files in `src/hdmi`. Testbenches are in `sim/`. A proper block diagram is coming.
+Source files: `Main.v` (module `chip8_core`), `CPU.v`, `RAM.v`, `Graphics.v` (framebuffer), `Key.v`, `Timers.v`, `keyboardScan.v`, `chip8_vout.v`, `top.v`, and the HDMI files in `src/hdmi`. Testbenches are in `testBenches/`. A proper block diagram is coming.
 
 ## Controls
 
@@ -64,7 +64,7 @@ A 0 B F
 
 ## Testing
 
-The testbenches are in `sim/` and need Icarus Verilog. Copy `font.hex` and `rom.hex` into `sim/`, then run, for example:
+The testbenches are in `testBenches/` and need Icarus Verilog. Copy `font.hex` and `rom.hex` into `testBenches/`, then run, for example:
 
 ~~~
 iverilog -g2012 -o keypad.vvp tb_keypad.v ../src/keyboardScan.v && vvp keypad.vvp
