@@ -12,9 +12,10 @@ A CHIP-8 game console written in Verilog on a Sipeed Tang Nano 9K FPGA (Gowin GW
 - CHIP-8 CPU in Verilog: 4 KB RAM, multi-state fetch/decode/execute FSM, delay and sound timers
 - 64x32 framebuffer shown at 800x480 over HDMI (29.7 MHz pixel clock)
 - Clock-enable speed limiter: CPU runs at 4 kHz in the 29.7 MHz clock domain
+- Delay and sound timers tick at 60 Hz, derived from the clock speed
 - 4x4 membrane keypad scanner (row/column scan at 1 kHz) mapped to the CHIP-8 hex keypad
 - Boots from the FPGA's on-chip flash, no PC needed
-- Instruction groups verified with Icarus Verilog testbenches
+- Icarus Verilog testbenches for the keypad scanner, RAM, framebuffer, key filter, timers, and a whole-core test that runs a small program through the CPU
 
 ## Hardware
 
@@ -37,7 +38,7 @@ keypad -> keyboardScan.v -> buttons[15:0]
                    chip8_vout -> HDMI/TMDS encoder -> TV
 ~~~
 
-Source files: `Main.v` (module `chip8_core`), `CPU.v`, `RAM.v`, `Graphics.v` (framebuffer), `Key.v`, `Timers.v`, `keyboardScan.v`, `chip8_vout.v`, `top.v`, and the HDMI files in `src/hdmi`. A proper block diagram is coming.
+Source files: `Main.v` (module `chip8_core`), `CPU.v`, `RAM.v`, `Graphics.v` (framebuffer), `Key.v`, `Timers.v`, `keyboardScan.v`, `chip8_vout.v`, `top.v`, and the HDMI files in `src/hdmi`. Testbenches are in `sim/`. A proper block diagram is coming.
 
 ## Controls
 
@@ -52,7 +53,7 @@ A 0 B F
 
 - Pong: 1 and 4 (left paddle), C and D (right paddle)
 - Snake (Mato8): 2 up, 8 down, 4 left, 6 right
-- Tetris: 5 rotate, 4 and 6 move, 7 drop
+- Tetris: 4 rotate, 5 left, 6 right, 7 drop
 
 ## Building
 
@@ -61,9 +62,20 @@ A 0 B F
 3. Put the ROM you want in `rom.hex` (one byte per line, loaded at 0x200)
 4. Synthesize, Place & Route, then program with Gowin Programmer (SRAM mode to test, embedded flash to keep)
 
+## Testing
+
+The testbenches are in `sim/` and need Icarus Verilog. Copy `font.hex` and `rom.hex` into `sim/`, then run, for example:
+
+~~~
+iverilog -g2012 -o keypad.vvp tb_keypad.v ../src/keyboardScan.v && vvp keypad.vvp
+iverilog -g2012 -o core.vvp tb_core.v ../src/Main.v ../src/CPU.v ../src/RAM.v ../src/Key.v ../src/Graphics.v ../src/Timers.v && vvp core.vvp
+~~~
+
+Each testbench prints PASS or FAIL per check and ends with ALL TESTS PASSED. The timer testbench found a real bug: the 60 Hz tick was still counted for the old 27 MHz clock, so the timers ran at 66 Hz. It is now derived from the clock speed.
+
 ## What I wrote and what I used
 
-- Written by me: the CHIP-8 CPU, RAM, framebuffer, timers, clock-enable logic, keypad scanner, and the CHIP-8 video module
+- Written by me: the CHIP-8 CPU, RAM, framebuffer, timers, clock-enable logic, keypad scanner, the CHIP-8 video module, and the testbenches
 - Adapted from open source: the HDMI/TMDS video pipeline, which is the SVO library (originally by Clifford Wolf, ISC license) as used in Sipeed's Tang Nano 9K HDMI example: https://github.com/sipeed/TangNano-9K-example. I integrated it and retuned the PLL and video mode to 800x480. The license headers are kept in those files.
 
 ## ROMs
@@ -74,10 +86,22 @@ A 0 B F
 - Mato8 (Snake): nortti, via the chip8Archive
 - Tetris: Fran Dachille
 
-## Status and roadmap
+## Status
 
-- Working: Pong, Snake and Tetris on hardware with the keypad
-- Next: Timendus test ROMs, sprite wrap/clip quirk, sound output, demo video
+- Working on hardware: Pong, Snake and Tetris with the keypad, booting from flash
+- Verified in simulation: the Timendus CHIP-8 test ROMs corax+ and flags pass (every test shows a check mark)
+- Not yet run on hardware: the Timendus test ROMs
+
+## Known issues
+
+- Tetris: completed rows do not clear on the hardware. A test that fills a full row and runs the ROM's own line-clear code clears it correctly in simulation, so I have not found the cause yet.
+- Tetris has no game-over screen. As far as I can tell, this ROM has no code that ends or restarts the game.
+
+## Next
+
+- Run the Timendus test ROMs on the TV (quirks, keypad)
+- Sound output from the sound timer
+- A carrier PCB designed in Altium (Nano sockets, keypad header, buzzer, reset, LEDs)
 
 ## License
 
