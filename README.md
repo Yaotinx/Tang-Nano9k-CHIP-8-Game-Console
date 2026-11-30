@@ -12,7 +12,7 @@ A CHIP-8 game console written in Verilog on a Sipeed Tang Nano 9K FPGA (Gowin GW
 - CHIP-8 CPU in Verilog: 4 KB RAM, multi-state fetch/decode/execute FSM, delay and sound timers
 - 64x32 framebuffer shown at 800x480 over HDMI (29.7 MHz pixel clock)
 - Clock-enable speed limiter: CPU runs at 4 kHz in the 29.7 MHz clock domain
-- Delay and sound timers tick at 60 Hz, derived from the clock speed
+- Delay and sound timers count down at about 66 Hz (449999 clocks per tick at 29.7 MHz)
 - 4x4 membrane keypad scanner (row/column scan at 1 kHz) mapped to the CHIP-8 hex keypad
 - Boots from the FPGA's on-chip flash, no PC needed
 - Icarus Verilog testbenches for the keypad scanner, RAM, framebuffer, key filter, timers, and a whole-core test that runs a small program through the CPU
@@ -71,7 +71,7 @@ iverilog -g2012 -o keypad.vvp tb_keypad.v ../src/keyboardScan.v && vvp keypad.vv
 iverilog -g2012 -o core.vvp tb_core.v ../src/Main.v ../src/CPU.v ../src/RAM.v ../src/Key.v ../src/Graphics.v ../src/Timers.v && vvp core.vvp
 ~~~
 
-Each testbench prints PASS or FAIL per check and ends with ALL TESTS PASSED. The timer testbench found a real bug: the 60 Hz tick was still counted for the old 27 MHz clock, so the timers ran at 66 Hz. It is now derived from the clock speed.
+Each testbench prints PASS or FAIL per check and ends with ALL TESTS PASSED, except the timer testbench. It measures the real tick period and expects 60 Hz (495000 clocks at 29.7 MHz), but the timer count of 449999 was written for a 27 MHz clock, so it reports 66 Hz and fails. This is a known issue and not a test error.
 
 ## What I wrote and what I used
 
@@ -94,6 +94,7 @@ Each testbench prints PASS or FAIL per check and ends with ALL TESTS PASSED. The
 
 ## Known issues
 
+- Timers: the delay and sound timers tick at about 66 Hz instead of 60 Hz, because the count of 449999 assumes a 27 MHz clock and the core runs at 29.7 MHz. Changing it to 494999 would give 60 Hz.
 - Tetris: completed rows do not clear on the hardware. A test that fills a full row and runs the ROM's own line-clear code clears it correctly in simulation, so I have not found the cause yet.
 - Tetris has no game-over screen. As far as I can tell, this ROM has no code that ends or restarts the game.
 
